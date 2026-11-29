@@ -1,0 +1,14 @@
+{
+  "PostToolUse": [
+    {
+      "matcher": "Skill",
+      "hooks": [
+        {
+          "type": "command",
+          "command": "bash \"./hooks/skill-reminder.sh\"",
+          "timeout": 10
+        }
+      ]
+    }
+  ]
+}
