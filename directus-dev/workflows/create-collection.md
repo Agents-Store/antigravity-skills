@@ -28,7 +28,10 @@ Follow the `schema-design` skill (`./skills/schema-design/SKILL.md`) for the cre
        "meta": {
          "icon": "<icon>",
          "display_template": "{{<first_string_field>}}"
-       }
+       },
+       "fields": [
+         { "field": "id", "type": "uuid", "meta": { "special": ["uuid"], "hidden": true, "readonly": true }, "schema": { "is_primary_key": true } }
+       ]
      }]
    }
    ```
@@ -42,7 +45,7 @@ Follow the `schema-design` skill (`./skills/schema-design/SKILL.md`) for the cre
      ]
    }
    ```
-   Auto-map types to interfaces: string→input, text→input-rich-text-md, integer→input, decimal→input, boolean→boolean, datetime→datetime, json→input-code
+   Auto-map types to interfaces: string→input, text→input-rich-text-md, integer→input, decimal→input, boolean→boolean, dateTime→datetime, json→input-code. The field type is spelled `dateTime`: convert `datetime` from the input
 5. Display the created collection and its fields
 6. Suggest adding relations or more fields
 
