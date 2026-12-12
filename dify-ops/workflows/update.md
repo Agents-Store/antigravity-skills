@@ -136,16 +136,17 @@ On STOP do not run Step 4 or later: no merge, no `docker compose up -d`. Hand th
 
 If `CUR` or `TGT` could not be read the gate fails closed and stops the same way.
 
-**Release notes for every step.** For each stable tag after `CUR` up to the target, show only the sections that matter (the headings vary by release: environment variable or configuration changes, database migrations, upgrade guide):
+**Release notes for every step.** For each stable tag after `CUR` up to the target, show only the sections that matter (the headings vary by release: breaking changes, environment variable or configuration changes, database migrations, upgrade guide; since 1.21.0 the top-level headings are HTML `<h2>` tags, not `##` lines):
 
 ```bash
 cd "$DIFY_ROOT"
 git tag --list | grep -E "$STABLE" | sort -V | awk -v lo="$CUR" -v hi="$TARGET" 'p{print} $0==lo{p=1} $0==hi{exit}' | while read -r T; do
   echo "=== $T ==="
   gh release view "$T" -R langgenius/dify --json body -q .body 2>/dev/null \
-    | awk '{ l = tolower($0) }
-         l ~ /^##+ (environment variable changes|configuration and integration changes|database migrations|upgrade guide)/ { p = 1 }
-         l ~ /^## / && l !~ /^## (environment variable changes|configuration and integration changes|database migrations|upgrade guide)/ { p = 0 }
+    | awk 'BEGIN { N = "(breaking changes|environment variable changes|configuration and integration changes|database migrations|upgrade guide)" }
+         { l = tolower($0) }
+         l ~ ("^(##+ |<h[23][^>]*>)" N) { p = 1 }
+         l ~ /^(## |<h2)/ && l !~ ("^(## |<h2[^>]*>)" N) { p = 0 }
          l ~ /^### (detailed changes|developer spotlight)/ { p = 0 }
          p'
 done
@@ -177,8 +178,6 @@ export COMPOSE_PROJECT_NAME=<project> && cd <DOCKER_DIR> && docker compose down 
 
 `<project>` is the compose project from Step 2 (the directory name when none was running). `<dev-tip>` is `DEV_TIP`, the commit `dev` pointed at before the merge. `<start-branch-or-commit>` is `START_BRANCH`, or `START_COMMIT` when the update started on a detached HEAD. `<backup-dir>` is the directory Step 4 creates. Drop `sudo` when running as root; if the update was stashed, run `git stash pop` afterwards.
 
-## Step 4: Backup, stack down
-
-Order matters: stop, archive, and only then change anything. The 
+## Step 4: Backup, sta
 
 <!-- truncated: content exceeds the target's size limit -->
