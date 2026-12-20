@@ -33,5 +33,17 @@
         }
       ]
     }
+  ],
+  "PostToolUse": [
+    {
+      "matcher": "Bash",
+      "hooks": [
+        {
+          "type": "command",
+          "command": "bash \"./hooks/guard-bash.sh\"",
+          "timeout": 15
+        }
+      ]
+    }
   ]
 }
