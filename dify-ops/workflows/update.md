@@ -19,7 +19,7 @@ The Bash tool does not keep shell variables between calls. Step 2 prints `DIFY_R
 - a release tag such as `1.17.1`. Dify tags carry no `v` prefix; GitHub release titles read `v1.17.1`, so a leading `v` is dropped
 - `main` — merge `origin/main`. Its deployment files track development and can drift from the latest release; use it only when asked
 - empty — the latest stable tag (`MAJOR.MINOR.PATCH`). `rc`, `alpha` and `beta` tags are never picked
-- `--yes` — apply right after printing the plan, without the confirmation question. It never skips the Weaviate STOP, the dirty-tree question or conflict resolution
+- `--yes` — apply right after printing the plan, without the confirmation question. It never skips the Weaviate STOP, the KnowledgeFS question, the dirty-tree question or conflict resolution
 - `--weaviate-staged` — you already stepped the bundled Weaviate volume up to the version the target release pins (`1.39.2` for 1.17.1, `1.39.13` from 1.18.0) with the official runbook (Step 2, check 5). It lifts that one STOP and nothing else
 
 ## Step 1: Detect Working Directory
@@ -154,6 +154,8 @@ done
 
 Without `gh`, give the links `https://github.com/langgenius/dify/releases/tag/<tag>` instead. Summarise renamed or removed variables, changed defaults, new services, slow or irreversible migrations; the upgrade steps depend on the release.
 
+**KnowledgeFS (target 1.21.1 or newer).** Community Edition 1.21.1 removes the bundled KnowledgeFS services. When `grep -cE '^COMPOSE_PROFILES=.*knowledge-fs' "$DOCKER_DIR/.env"` is not 0, name in IMPACT that they will not start again, ask the user to back up the KnowledgeFS database if it lives outside `volumes/`, and get an explicit go, also with `--yes`. Keep the profiles until Step 4 has stopped the stack, so `down` still removes those containers.
+
 ## Step 3: Plan (dry run)
 
 Print the plan with all eight blocks, then stop and ask "Apply this plan?" unless `--yes` was given.
@@ -162,9 +164,9 @@ Print the plan with all eight blocks, then stop and ask "Apply this plan?" unles
 DIFY UPDATE PLAN   <CUR> -> <TARGET>
 TARGET    <DIFY_ROOT> · compose project <PROJECT_NAME> · merge <TARGET_REF> into dev
 PRECHECK  tree clean · Compose >= 2.35.0 · Weaviate gate: pass | n/a (<VECTOR_STORE>) · release notes read
-CHANGE    git merge <TARGET_REF> · env sync (.env, envs/) · docker compose pull && docker compose up -d
+CHANGE    git merge <TARGET_REF> · env sync (.env, envs/) · docker compose pull, one-off DB migration, up -d
 BACKUP    <backup-dir>: docker-compose.yaml, .env, volumes.tgz — the whole stack is down while volumes/ is archived
-IMPACT    downtime from down to up · start-up runs DB migrations, which are one-way · <changed env defaults, new services>
+IMPACT    downtime from stop to up · running jobs finish first · DB migrations are one-way · <changed env defaults, new or removed services>
 VALIDATE  docker compose ps · HTTP check · test retrieval in one knowledge base · model providers list
 ROLLBACK  restore <backup-dir>, put dev back at <DEV_TIP>, return to <START_BRANCH> (command below)
 APPLY     --yes, or the user's explicit go
@@ -173,11 +175,6 @@ APPLY     --yes, or the user's explicit go
 Print the exact ROLLBACK command with the real values filled in — one runnable line, because git alone cannot undo a database migration:
 
 ```bash
-export COMPOSE_PROJECT_NAME=<project> && cd <DOCKER_DIR> && docker compose down && git -C <DIFY_ROOT> checkout -f dev && git -C <DIFY_ROOT> reset --hard <dev-tip> && git -C <DIFY_ROOT> checkout <start-branch-or-commit> && cp -p <backup-dir>/.env .env && sudo mv volumes "volumes.failed-$(date +%s)" && mkdir volumes && sudo tar -xzpf <backup-dir>/volumes.tgz -C volumes && docker compose up -d
-```
-
-`<project>` is the compose project from Step 2 (the directory name when none was running). `<dev-tip>` is `DEV_TIP`, the commit `dev` pointed at before the merge. `<start-branch-or-commit>` is `START_BRANCH`, or `START_COMMIT` when the update started on a detached HEAD. `<backup-dir>` is the directory Step 4 creates. Drop `sudo` when running as root; if the update was stashed, run `git stash pop` afterwards.
-
-## Step 4: Backup, sta
+export COMPOSE_PROJECT_NAME=<project> && cd <DOCKER_DIR> && docker compose down && git -C <DIFY_ROOT> checkout -f dev && git -C <DIFY_ROOT> reset --hard <dev-tip> && git -C <DIFY_ROOT> checkout <start-branch-or-commit> && cp -p <backup-dir>/.env .env && sudo mv volumes "volumes.failed-$(date +%s)" && mkdir volumes && sudo tar 
 
 <!-- truncated: content exceeds the target's size limit -->
